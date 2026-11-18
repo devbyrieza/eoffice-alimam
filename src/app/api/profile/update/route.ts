@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { validateUsernameFormat } from "@/lib/utils/username";
 
 async function getSession() {
   const cookieStore = await cookies();
@@ -50,20 +51,18 @@ export async function POST(request: Request) {
     }
 
     // Validasi dan periksa username jika diisi
-    if (username) {
-      if (username.length < 4) {
-        return NextResponse.json({ error: "Username minimal 4 karakter." }, { status: 400 });
-      }
-      const usernameRegex = /^[a-zA-Z0-9._]+$/;
-      if (!usernameRegex.test(username)) {
-        return NextResponse.json({ error: "Username hanya boleh berisi huruf, angka, titik, atau underscore." }, { status: 400 });
-      }
-      
+    const usernameCheck = validateUsernameFormat(username);
+    if (!usernameCheck.isValid) {
+      return NextResponse.json({ error: usernameCheck.error || "Format username tidak valid." }, { status: 400 });
+    }
+    const cleanUsername = usernameCheck.normalized || null;
+
+    if (cleanUsername) {
       const existingUser = await prisma.profile.findFirst({
-        where: { username: username.toLowerCase().trim() }
+        where: { username: { equals: cleanUsername, mode: "insensitive" } }
       });
       if (existingUser && existingUser.id !== session.id) {
-        return NextResponse.json({ error: "Username sudah digunakan oleh akun lain." }, { status: 400 });
+        return NextResponse.json({ error: `Username "${cleanUsername}" sudah digunakan oleh akun lain.` }, { status: 400 });
       }
     }
 
@@ -100,7 +99,7 @@ export async function POST(request: Request) {
         full_name,
         email: email.toLowerCase().trim(),
         phone: phone || "",
-        username: username ? username.toLowerCase().trim() : null,
+        username: cleanUsername,
         ...(foto_url !== undefined && { foto_url }) } });
 
     // Update the session cookie with new info
