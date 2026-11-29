@@ -16,6 +16,7 @@ import {
   Download } from "lucide-react";
 import {
   canAccessTab,
+  canAccessUploadBerkas,
   calculateProgressToUnlock,
   getUnlockMessage,
   type TabName,
@@ -23,9 +24,10 @@ import {
 
 interface DashboardTabsProps {
   statusProses: StatusProses;
+  hasIncompleteBerkas?: boolean;
 }
 
-export default function DashboardTabs({ statusProses }: DashboardTabsProps) {
+export default function DashboardTabs({ statusProses, hasIncompleteBerkas }: DashboardTabsProps) {
   const pathname = usePathname();
 
   const tabs: { id: TabName; label: string; icon: any; href: string }[] = [
@@ -83,7 +85,11 @@ export default function DashboardTabs({ statusProses }: DashboardTabsProps) {
           const isActive =
             pathname === tab.href ||
             (tab.id === "data-pribadi" && pathname === "/dashboard/pendaftar");
-          const isAccessible = canAccessTab(tab.id, statusProses);
+          const isAccessible =
+            tab.id === "upload-berkas"
+              ? canAccessUploadBerkas(statusProses, hasIncompleteBerkas)
+              : canAccessTab(tab.id, statusProses);
+          const showBerkasBadge = tab.id === "upload-berkas" && hasIncompleteBerkas && isAccessible;
           const Icon = tab.icon;
           const progress = calculateProgressToUnlock(tab.id, statusProses);
 
@@ -125,6 +131,10 @@ export default function DashboardTabs({ statusProses }: DashboardTabsProps) {
               >
                 {tab.label}
               </span>
+
+              {showBerkasBadge && (
+                <span className="absolute -top-1 -right-1 w-3 h-3 bg-amber-500 rounded-full border-2 border-white animate-pulse" />
+              )}
 
               {isActive && (
                 <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-gold-400 rounded-full" />

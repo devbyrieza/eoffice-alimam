@@ -697,11 +697,13 @@ export default function UploadBerkasTab() {
   ].includes(pendaftarStatus);
   const isVerified = [
     "docs_verified",
+    "selection",
     "scheduled",
     "tested",
     "announced",
     "accepted",
     "enrolled",
+    "enrolled_full",
   ].includes(pendaftarStatus);
 
   // Show toast
