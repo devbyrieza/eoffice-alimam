@@ -12,7 +12,7 @@ WORKDIR /app
 
 # Install dependencies based on the preferred package manager
 COPY package.json pnpm-lock.yaml* ./
-RUN pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile --allow-build=@prisma/client --allow-build=@prisma/engines --allow-build=core-js --allow-build=prisma --allow-build=sharp --allow-build=dotenv --allow-build=skills
 
 # 2. Rebuild the source code only when needed
 FROM base AS builder
