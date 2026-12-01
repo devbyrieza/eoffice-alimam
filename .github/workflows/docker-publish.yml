@@ -47,6 +47,19 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Mirror image to Docker Hub
+        run: |
+          docker buildx imagetools create \
+            --tag docker.io/${{ secrets.DOCKERHUB_USERNAME }}/simpeg-alimam:latest \
+            --tag docker.io/${{ secrets.DOCKERHUB_USERNAME }}/simpeg-alimam:${{ github.sha }} \
+            ghcr.io/${{ github.repository }}:latest
+
       - name: 🔄 Trigger Coolify Deployment
         env:
           COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_WEBHOOK }}
@@ -54,11 +67,11 @@ jobs:
         run: |
           if [ -n "$COOLIFY_WEBHOOK" ] && [ -n "$COOLIFY_TOKEN" ]; then
             echo "Triggering Coolify webhook with Auth Token..."
-            curl -k -s -X GET "$COOLIFY_WEBHOOK" -H "Authorization: Bearer $COOLIFY_TOKEN"
+            curl -k -s -X POST "$COOLIFY_WEBHOOK" -H "Authorization: Bearer $COOLIFY_TOKEN"
             echo -e "\nWebhook triggered successfully!"
           elif [ -n "$COOLIFY_WEBHOOK" ]; then
             echo "Triggering Coolify webhook without auth..."
-            curl -k -s -X GET "$COOLIFY_WEBHOOK"
+            curl -k -s -X POST "$COOLIFY_WEBHOOK"
             echo -e "\nWebhook triggered successfully!"
           else
             echo "No COOLIFY_WEBHOOK secret found. Skipping automatic deployment."
